@@ -1,0 +1,7 @@
+numpy
+pillow
+scipy
+shapely>=2.1
+pyproj
+requests
+mapbox_earcut>=2

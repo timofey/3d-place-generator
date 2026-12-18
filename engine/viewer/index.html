@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>District model</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#b9c6d1;font:14px/1.45 system-ui,sans-serif;color:#1d2730}
+canvas{display:block}
+#bar{position:fixed;left:16px;bottom:16px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 32px)}
+button,select{font:inherit;padding:7px 12px;border:0;border-radius:6px;background:#ffffffe6;color:inherit;cursor:pointer}
+button:hover{background:#fff}button:focus-visible,select:focus-visible{outline:2px solid #1f5fa8;outline-offset:2px}button[aria-pressed=true]{background:#1f5fa8;color:#fff}
+#info{position:fixed;left:16px;top:16px;background:#ffffffe6;padding:10px 14px;border-radius:6px;max-width:300px}
+#info b{display:block;font-size:16px}#load{position:fixed;inset:0;display:grid;place-items:center;background:#b9c6d1;font-size:16px}
+#attr{position:fixed;right:10px;bottom:6px;font-size:11px;padding:2px 6px;border-radius:4px;background:#ffffffd9;color:#1d2730}#attr a{color:inherit}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script></head>
+<body><div id="load">Loading model…</div>
+<div id="info"><b id="name">Loading…</b><span id="pick">Click a building for details.</span></div>
+<div id="bar"></div><div id="attr">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</div>
+<script type="module">
+import * as THREE from 'three'; import {OrbitControls} from 'three/addons/controls/OrbitControls.js'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {Sky} from 'three/addons/objects/Sky.js';
+const $=s=>document.querySelector(s), R=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.toneMapping=THREE.NeutralToneMapping; R.toneMappingExposure=1.22; R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap; document.body.prepend(R.domElement);
+const S=new THREE.Scene(), C=new THREE.PerspectiveCamera(50,1,.1,6000), sunDir=new THREE.Vector3(.27,.62,.74).normalize();
+S.fog=new THREE.Fog('#c3ced6',1500,5200);
+const sky=new Sky(); sky.scale.setScalar(5000); const u=sky.material.uniforms; u.turbidity.value=3; u.rayleigh.value=1.1; u.mieCoefficient.value=.004; u.mieDirectionalG.value=.8; u.sunPosition.value.copy(sunDir);
+const pm=new THREE.PMREMGenerator(R), es=new THREE.Scene(); es.add(sky); S.environment=pm.fromScene(es,0,.1,10000).texture; S.environmentIntensity=.55; S.add(sky);
+const sun=new THREE.DirectionalLight('#ffeed6',3.0); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); sun.shadow.bias=-.0004; sun.shadow.normalBias=.15; S.add(sun,sun.target);
+const under=new THREE.Mesh(new THREE.CircleGeometry(5000,64),new THREE.MeshStandardMaterial({color:'#7d8274',roughness:1})); under.rotation.x=-Math.PI/2; S.add(under);
+const O=new OrbitControls(C,R.domElement); O.enableDamping=true; O.maxPolarAngle=1.54; O.minDistance=8; O.maxDistance=1800;
+// [x east, y north, height, look-at x, y, z]
+const D=(await (await fetch('/districts.json')).json()), want=new URLSearchParams(location.search).get('d'), me=D.find(x=>x.id===want)||D[0];
+if(!me){$('#load').textContent='No built district yet. Run engine/build.py first.';throw new Error('no district')}
+const V=me.places; document.title=`${me.title}, ${me.city}: 3D model`; $('#name').textContent=me.title;
+let ground=[],trees=[],model,walk=false,keys={},yaw=0,pitch=0; const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0);
+const h=(x,z)=>{ray.set(new THREE.Vector3(x,300,z),down);ray.far=600;const r=ray.intersectObjects(ground,false);return r.length?r[0].point.y:0};
+function go(n){sel.value=n;setWalk(false);const[a,b,c,d,e,f]=V[n];C.position.set(a,c+(c<60?h(a,-b):0),-b);O.target.set(d,f+h(d,-e),-e);O.update()}
+function setWalk(w){walk=w;O.enabled=!w;wb.setAttribute('aria-pressed',w);wb.textContent=w?'Walking: WASD + drag, Shift runs':'Walk';if(w){const d=C.getWorldDirection(new THREE.Vector3());yaw=Math.atan2(-d.x,-d.z);pitch=0;if(C.position.y-h(C.position.x,C.position.z)>25){C.position.x=O.target.x;C.position.z=O.target.z}}else{const d=C.getWorldDirection(new THREE.Vector3());O.target.copy(C.position).addScaledVector(d,40)}}
+if(D.length>1){const ds=document.createElement('select');ds.setAttribute('aria-label','District');for(const x of D)ds.append(new Option(x.title,x.id,false,x===me));ds.onchange=()=>location.search='?d='+ds.value;$('#bar').append(ds)}
+const sel=document.createElement('select');sel.setAttribute('aria-label','Go to a place');sel.append(new Option('Go to…','',true,true));sel.options[0].disabled=true;for(const n in V)sel.append(new Option(n,n));sel.onchange=()=>{go(sel.value);sel.blur()};$('#bar').append(sel);
+const tb=document.createElement('button');tb.textContent='Trees';tb.setAttribute('aria-pressed',true);tb.onclick=()=>{const v=tb.getAttribute('aria-pressed')!=='true';tb.setAttribute('aria-pressed',v);trees.forEach(t=>t.visible=v)};$('#bar').append(tb);
+const wb=document.createElement('button');wb.textContent='Walk';wb.onclick=()=>setWalk(!walk);$('#bar').append(wb);
+addEventListener('keydown',e=>keys[e.code]=1);addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>keys={});
+let px,py,moved=0;R.domElement.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;moved=0});
+R.domElement.addEventListener('pointermove',e=>{if(!e.buttons)return;const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(walk){yaw+=dx*.003;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*.003))}});
+R.domElement.addEventListener('pointerup',e=>{if(moved>5||!model)return;ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),C);ray.far=5000;let r=ray.intersectObject(model,true).find(q=>q.object.visible&&!q.object.isInstancedMesh),o=r&&r.object;while(o&&o.userData.osm_id===undefined)o=o.parent;
+ if(!o){$('#pick').textContent='Click a building for details.';return}const d=o.userData;$('#pick').textContent=[d.number?'No. '+d.number:'',/^(house|inst|retail|office)_/.test(d.name)?'':d.name,d.storeys?d.storeys+' storeys':'',d.stairwells?d.stairwells+' entrances':'',d.osm_id?'OSM '+d.osm_id:''].filter(Boolean).join(' · ')});
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',size);size();
+new GLTFLoader().load(me.glb,g=>{model=g.scene;const mx=R.capabilities.getMaxAnisotropy();model.traverse(o=>{if(!o.isMesh)return;const flat=/^(ground|markings)/.test(o.name)||/^(ground|markings)/.test(o.parent.name);o.castShadow=!flat&&!o.material.transparent;if(o.material.transparent)o.material.depthWrite=false;if(o.isInstancedMesh&&o.material.alphaTest){o.material.alphaToCoverage=true;o.material.alphaTest=.3;trees.push(o)}else if(o.isInstancedMesh)trees.push(o);o.receiveShadow=true;if(/^(ground|bridge)/.test(o.name+o.parent.name)||/^(ground|bridge)/.test(o.parent.name))ground.push(o);for(const k of['map','normalMap','roughnessMap'])if(o.material[k])o.material[k].anisotropy=mx});
+ S.add(model);under.position.y=new THREE.Box3().setFromObject(model).min.y+.5;$('#load').remove();const q=new URLSearchParams(location.search).get('view');go(V[q]?q:'Overview');window.ready=true},p=>{$('#load').textContent=`Loading model… ${Math.round(p.loaded/1e6)} MB`},e=>{$('#load').textContent='Could not load the model. Run engine/build.py for this district.';console.error(e)});
+const ck=new THREE.Clock();window.dbg={C,O,R,S,go,setWalk};
+R.setAnimationLoop(()=>{const dt=Math.min(ck.getDelta(),.1);if(walk){const s=(keys.ShiftLeft?14:4.5)*dt,f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);C.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*s;C.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*s;if(model)C.position.y+=(h(C.position.x,C.position.z)+1.7-C.position.y)*Math.min(1,dt*12);C.rotation.set(pitch,yaw,0,'YXZ')}else O.update();
+ const t=walk?C.position:O.target,ext=walk?140:Math.min(750,Math.max(120,C.position.distanceTo(O.target)*.9));sun.target.position.copy(t);sun.position.copy(t).addScaledVector(sunDir,900);const c=sun.shadow.camera;if(c.right!==ext){c.left=c.bottom=-ext;c.right=c.top=ext;c.near=100;c.far=1800;c.updateProjectionMatrix()}R.render(S,C)});
+</script></body></html>
