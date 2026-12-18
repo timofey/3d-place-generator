@@ -9,7 +9,7 @@ The result is one `.glb` file (1 unit = 1 m) for Blender, Unreal Engine 5, three
 
 ## Get started
 
-You need Python 3.11+, [Blender](https://www.blender.org/) on your `PATH` for renders and checks (tested with 5.2), `ffmpeg` if you want GIFs, and a coding agent such as [Claude Code](https://code.claude.com/) or Antigravity.
+You need Python 3.11+, [Blender](https://www.blender.org/) on your `PATH` for renders and checks (tested with 5.2), `ffmpeg` if you want GIFs, and a coding agent such as [Claude Code](https://code.claude.com/) or [Antigravity](https://antigravity.google/).
 
 1. Clone this repository and open your agent in its folder.
 2. Ask for a place:
