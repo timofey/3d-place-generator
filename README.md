@@ -97,6 +97,12 @@ The model is `districts/gaithersburg-kentlands/out/gaithersburg-kentlands.glb`. 
 - The draft is only as good as OpenStreetMap is there. Building heights and types are often missing and then guessed.
 - It is a visual model, not a survey. Do not use it for construction, navigation or safety decisions.
 
+## Your responsibility
+
+You are responsible for how you use this project and for what you make with it. Before you collect reference material or publish a result, make sure that your use complies with the laws that apply to you, respects copyright, trademark and privacy rights, and follows the terms of every data and imagery provider involved. Being able to download or view something does not mean you may reuse it.
+
+The software is provided "as is", without warranty. The authors accept no liability for how it or its output is used, and nothing in this repository is legal advice.
+
 ## Licence and credits
 
 The code and the generated textures are under the [MIT licence](LICENSE). Models are derived from map data with its own terms, so **if you publish a model, a picture or a game made with it, credit "© OpenStreetMap contributors"** and the other sources listed in [CREDITS.md](CREDITS.md).
